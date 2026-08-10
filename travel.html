@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Travel Countdowns</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  :root { --accent: var(--cyan); }
+
+  .travel-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: min-content;
+    gap: 24px;
+    height: 100%;
+    overflow: hidden;
+    align-content: start;
+  }
+  .travel-row {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    padding: 30px 32px;
+  }
+  .travel-row .days-chip {
+    flex: 0 0 150px;
+    text-align: center;
+  }
+  .travel-row .days-chip .n {
+    font-size: 4.4rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .travel-row .days-chip .lbl {
+    font-size: 1rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+  .travel-row .divider {
+    width: 1px;
+    align-self: stretch;
+    background: var(--border);
+  }
+  .travel-row .info { flex: 1 1 auto; min-width: 0; }
+  .travel-row .info .title { font-size: 2rem; font-weight: 600; line-height: 1.2; }
+  .travel-row .info .when { margin-top: 8px; font-size: 1.3rem; color: var(--text-dim); }
+  .travel-row svg.plane { flex: 0 0 auto; width: 40px; height: 40px; opacity: 0.85; }
+</style>
+</head>
+<body>
+
+  <div class="kiosk-header">
+    <div class="title-block">
+      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="1.6">
+        <path d="M2.5 19.5l7-2 3.5-6 7.5-8c1-1 2.5-1 3.5 0s1 2.5 0 3.5l-8 7.5-6 3.5-2 7z" stroke-linejoin="round"/>
+        <path d="M14.5 6.5l3 3" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Travel Countdowns</h1>
+        <p class="subtitle">Upcoming trips and cruises</p>
+      </div>
+    </div>
+    <div class="kiosk-clock">
+      <div class="time" id="kioskTime"></div>
+      <div class="date" id="kioskDate"></div>
+    </div>
+  </div>
+  <div class="accent-rule"></div>
+
+  <div class="kiosk-main">
+    <div class="travel-list" id="travelList">
+      <div class="state-message">Loading trips&hellip;</div>
+    </div>
+  </div>
+
+<script>
+  const PLANE_SVG = `<svg class="plane" viewBox="0 0 24 24" fill="var(--cyan)"><path d="M2.5 19.5l7-2 3.5-6 7.5-8c1-1 2.5-1 3.5 0s1 2.5 0 3.5l-8 7.5-6 3.5-2 7z"/></svg>`;
+
+  function colorFor(days) {
+    if (days <= 14) return 'var(--red)';
+    if (days <= 45) return 'var(--amber)';
+    return 'var(--cyan)';
+  }
+
+  function loadTrips() {
+    fetch('/timers.json?_=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.json())
+      .then(trips => {
+        const list = document.getElementById('travelList');
+        if (!trips.length) {
+          list.innerHTML = '<div class="state-message">No trips on the calendar</div>';
+          return;
+        }
+        const now = new Date();
+        const withDays = trips.map(t => {
+          const end = new Date(t.endDate);
+          const days = Math.max(0, Math.ceil((end - now) / 86400000));
+          return { ...t, end, days };
+        }).sort((a, b) => a.days - b.days);
+
+        list.innerHTML = withDays.map(t => {
+          const color = colorFor(t.days);
+          return `<div class="panel travel-row">
+              <div class="days-chip">
+                <div class="n" style="color:${color}">${t.days}</div>
+                <div class="lbl">days</div>
+              </div>
+              <div class="divider"></div>
+              ${PLANE_SVG}
+              <div class="info">
+                <div class="title">${t.title}</div>
+                <div class="when">Departs ${t.end.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</div>
+              </div>
+            </div>`;
+        }).join('');
+      })
+      .catch(() => {
+        document.getElementById('travelList').innerHTML = '<div class="state-message error">Could not load trips</div>';
+      });
+  }
+
+  loadTrips();
+  setInterval(loadTrips, 60000);
+</script>
+
+<script src="/kiosk-clock.js"></script>
+<script src="/kiosk-rotation.js"></script>
+</body>
+</html>

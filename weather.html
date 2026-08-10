@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weather</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  :root { --accent: var(--cyan); }
+
+  .kiosk-main {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .wx-top {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 60px;
+    min-height: 0;
+  }
+
+  /* ---- Hero icon ---- */
+  .wx-icon-wrap {
+    flex: 0 0 540px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 540px;
+  }
+  .wx-icon { width: 100%; height: 100%; overflow: visible; }
+
+  .sun-body { fill: var(--amber); filter: drop-shadow(0 0 22px rgba(255,180,84,0.65)); }
+  .sun-rays { transform-origin: 100px 100px; animation: spin 30s linear infinite; }
+  .sun-rays line { stroke: var(--amber); stroke-width: 6; stroke-linecap: round; opacity: 0.85; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .moon-body { fill: #e4e9ff; filter: drop-shadow(0 0 16px rgba(228,233,255,0.5)); }
+  .moon-bite { fill: var(--bg); }
+  .star { fill: #e4e9ff; animation: twinkle 2.6s ease-in-out infinite; }
+  .star.s2 { animation-delay: .8s; }
+  .star.s3 { animation-delay: 1.6s; }
+  @keyframes twinkle { 0%,100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+  .cloud-group { animation: bob 4.5s ease-in-out infinite; transform-origin: center; }
+  .cloud-group.dark ellipse, .cloud-group.dark rect { fill: #7c88ab; }
+  .cloud-group ellipse, .cloud-group rect { fill: #c7cfe8; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+  .drop { stroke: #6fc7ff; stroke-width: 6; stroke-linecap: round; animation: fall 1s linear infinite; opacity: 0; }
+  @keyframes fall {
+    0% { transform: translateY(0); opacity: 0; }
+    15% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translateY(28px); opacity: 0; }
+  }
+
+  .flake { fill: #eef2ff; animation: snowfall 3.2s linear infinite; }
+  @keyframes snowfall {
+    0%   { transform: translate(0,0); opacity: 0; }
+    10%  { opacity: 1; }
+    50%  { transform: translate(10px, 20px); }
+    90%  { opacity: 1; }
+    100% { transform: translate(-4px, 40px); opacity: 0; }
+  }
+
+  .bolt { fill: var(--amber); opacity: 0.15; animation: flash 3.6s ease-in-out infinite; }
+  @keyframes flash {
+    0%, 88%, 96% { opacity: 0.15; }
+    90%, 94% { opacity: 1; }
+    100% { opacity: 0.15; }
+  }
+
+  .fog-band { fill: #7c88ab; animation: drift 6s ease-in-out infinite; }
+  .fog-band.b1 { animation-duration: 5s; }
+  .fog-band.b2 { animation-duration: 7s; animation-delay: .5s; }
+  .fog-band.b3 { animation-duration: 6.5s; animation-delay: 1s; }
+  .fog-band.b4 { animation-duration: 8s; animation-delay: .3s; }
+  @keyframes drift {
+    0%,100% { transform: translateX(-10px); opacity: 0.55; }
+    50% { transform: translateX(10px); opacity: 0.9; }
+  }
+
+  .wx-icon.no-anim * { animation: none !important; }
+
+  /* ---- Readout ---- */
+  .wx-readout { flex: 1 1 auto; min-width: 0; }
+  .wx-temp { font-size: 11rem; font-weight: 300; line-height: 1; letter-spacing: -3px; }
+  .wx-condition { font-size: 3rem; color: var(--cyan); margin-top: 10px; font-weight: 500; }
+  .wx-location { font-size: 1.5rem; color: var(--text-dim); margin-top: 8px; }
+
+  .wx-detail-row {
+    display: flex;
+    gap: 56px;
+    margin-top: 44px;
+    flex-wrap: wrap;
+  }
+  .wx-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .wx-detail .label { font-size: 1.1rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 1px; }
+  .wx-detail .value { font-size: 2.3rem; font-weight: 600; }
+
+  /* ---- Forecast strip ---- */
+  .wx-forecast {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 16px;
+  }
+  .wx-day {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 24px 22px;
+  }
+  .wx-day .name { flex: 0 0 auto; font-size: 1.6rem; font-weight: 600; color: var(--text-dim); }
+  .wx-day .temps { margin-left: auto; font-size: 1.8rem; font-weight: 600; white-space: nowrap; }
+  .wx-day .temps .lo { color: var(--text-dim); font-weight: 400; margin-left: 8px; }
+  .wx-icon.mini { width: 80px; height: 80px; flex: 0 0 auto; }
+</style>
+</head>
+<body>
+
+  <div class="kiosk-header">
+    <div class="title-block">
+      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="1.6">
+        <circle cx="12" cy="12" r="5"/>
+        <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Weather</h1>
+        <p class="subtitle" id="wxLocation">Loading&hellip;</p>
+      </div>
+    </div>
+    <div class="kiosk-clock">
+      <div class="time" id="kioskTime"></div>
+      <div class="date" id="kioskDate"></div>
+    </div>
+  </div>
+  <div class="accent-rule"></div>
+
+  <div class="kiosk-main">
+    <div class="wx-top" id="wxTop">
+      <div class="wx-icon-wrap"><div class="wx-icon-slot" id="wxHeroIcon"></div></div>
+      <div class="wx-readout">
+        <div class="wx-temp" id="wxTemp">&mdash;&deg;</div>
+        <div class="wx-condition" id="wxCondition">&nbsp;</div>
+        <div class="wx-location" id="wxSub">&nbsp;</div>
+        <div class="wx-detail-row">
+          <div class="wx-detail"><span class="label">Feels Like</span><span class="value" id="wxFeels">&mdash;</span></div>
+          <div class="wx-detail"><span class="label">High / Low</span><span class="value" id="wxHiLo">&mdash;</span></div>
+          <div class="wx-detail"><span class="label">Wind</span><span class="value" id="wxWind">&mdash;</span></div>
+          <div class="wx-detail"><span class="label">Humidity</span><span class="value" id="wxHumidity">&mdash;</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wx-forecast panel" id="wxForecast" style="padding:6px;"></div>
+  </div>
+  <div class="footer-note" id="wxUpdated">&nbsp;</div>
+
+<script>
+  const DEFAULT_LOCATION = "New York,ny,us";
+  let LOCATION = DEFAULT_LOCATION;
+  let APIKEY = "";
+
+  function category(icon) {
+    const code = icon.slice(0, 2);
+    const night = icon.endsWith('n');
+    if (code === '01') return night ? 'clear-night' : 'clear-day';
+    if (['02', '03', '04'].includes(code)) return 'cloudy';
+    if (code === '09' || code === '10') return 'rain';
+    if (code === '11') return 'thunderstorm';
+    if (code === '13') return 'snow';
+    if (code === '50') return 'fog';
+    return 'cloudy';
+  }
+
+  function cloudShape(dark) {
+    return `<g class="cloud-group${dark ? ' dark' : ''}">
+      <ellipse cx="70" cy="118" rx="32" ry="23"/>
+      <ellipse cx="110" cy="102" rx="44" ry="31"/>
+      <ellipse cx="146" cy="118" rx="28" ry="21"/>
+      <rect x="56" y="112" width="108" height="34" rx="17"/>
+    </g>`;
+  }
+
+  function iconMarkup(cat) {
+    switch (cat) {
+      case 'clear-day':
+        return `<g class="sun-rays">
+            <line x1="100" y1="30" x2="100" y2="50"/><line x1="100" y1="150" x2="100" y2="170"/>
+            <line x1="30" y1="100" x2="50" y2="100"/><line x1="150" y1="100" x2="170" y2="100"/>
+            <line x1="52" y1="52" x2="66" y2="66"/><line x1="134" y1="134" x2="148" y2="148"/>
+            <line x1="148" y1="52" x2="134" y2="66"/><line x1="66" y1="134" x2="52" y2="148"/>
+          </g>
+          <circle class="sun-body" cx="100" cy="100" r="42"/>`;
+      case 'clear-night':
+        return `<circle class="star s1" cx="150" cy="55" r="3"/>
+          <circle class="star s2" cx="165" cy="90" r="2.2"/>
+          <circle class="star s3" cx="140" cy="35" r="2"/>
+          <circle class="moon-body" cx="100" cy="100" r="46"/>
+          <circle class="moon-bite" cx="118" cy="86" r="40"/>`;
+      case 'cloudy':
+        return cloudShape(false);
+      case 'rain':
+        return cloudShape(true) + `
+          <line class="drop" x1="72" y1="150" x2="66" y2="164" style="animation-delay:0s"/>
+          <line class="drop" x1="100" y1="152" x2="94" y2="166" style="animation-delay:.3s"/>
+          <line class="drop" x1="128" y1="150" x2="122" y2="164" style="animation-delay:.6s"/>`;
+      case 'thunderstorm':
+        return cloudShape(true) + `
+          <polygon class="bolt" points="106,144 88,178 100,178 92,206 118,166 104,166"/>
+          <line class="drop" x1="70" y1="150" x2="64" y2="164" style="animation-delay:.1s"/>
+          <line class="drop" x1="134" y1="150" x2="128" y2="164" style="animation-delay:.5s"/>`;
+      case 'snow':
+        return cloudShape(false) + `
+          <circle class="flake" cx="72" cy="152" r="4" style="animation-delay:0s"/>
+          <circle class="flake" cx="100" cy="154" r="4" style="animation-delay:.9s"/>
+          <circle class="flake" cx="128" cy="152" r="4" style="animation-delay:1.7s"/>
+          <circle class="flake" cx="86" cy="150" r="3" style="animation-delay:2.3s"/>`;
+      case 'fog':
+        return `<circle class="sun-body" cx="100" cy="80" r="30" opacity="0.35"/>
+          <rect class="fog-band b1" x="40" y="90" width="120" height="12" rx="6"/>
+          <rect class="fog-band b2" x="30" y="112" width="140" height="12" rx="6"/>
+          <rect class="fog-band b3" x="45" y="134" width="110" height="12" rx="6"/>
+          <rect class="fog-band b4" x="35" y="156" width="130" height="12" rx="6"/>`;
+      default:
+        return cloudShape(false);
+    }
+  }
+
+  function renderIcon(cat, opts) {
+    opts = opts || {};
+    const cls = 'wx-icon' + (opts.mini ? ' mini' : '') + (opts.noAnim ? ' no-anim' : '');
+    return `<svg class="${cls}" viewBox="0 0 200 200">${iconMarkup(cat)}</svg>`;
+  }
+
+  const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  function loadWeather() {
+    fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(LOCATION)}&appid=${APIKEY}&units=imperial`)
+      .then(r => r.json())
+      .then(d => {
+        if (!d.weather || !d.weather[0]) throw new Error('bad response');
+        const cat = category(d.weather[0].icon);
+        document.getElementById('wxHeroIcon').innerHTML = renderIcon(cat);
+        document.getElementById('wxTemp').textContent = Math.round(d.main.temp) + '°';
+        document.getElementById('wxCondition').textContent = d.weather[0].description
+          .replace(/\b\w/g, c => c.toUpperCase());
+        document.getElementById('wxLocation').textContent = d.name || 'Current Location';
+        document.getElementById('wxSub').textContent = d.name || '';
+        document.getElementById('wxFeels').textContent = Math.round(d.main.feels_like) + '°';
+        document.getElementById('wxHiLo').innerHTML =
+          Math.round(d.main.temp_max) + '° <span style="color:var(--text-dim);font-weight:400;">/ ' + Math.round(d.main.temp_min) + '°</span>';
+        document.getElementById('wxWind').textContent = Math.round(d.wind.speed) + ' mph';
+        document.getElementById('wxHumidity').textContent = d.main.humidity + '%';
+        document.getElementById('wxUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      })
+      .catch(() => {
+        document.getElementById('wxCondition').textContent = 'Weather unavailable';
+      });
+
+    fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(LOCATION)}&appid=${APIKEY}&units=imperial`)
+      .then(r => r.json())
+      .then(d => {
+        if (!d.list) throw new Error('bad forecast');
+        const daily = d.list.filter(x => x.dt_txt.includes('12:00:00')).slice(0, 4);
+        const html = daily.map(day => {
+          const date = new Date(day.dt * 1000);
+          const cat = category(day.weather[0].icon);
+          return `<div class="wx-day">
+              ${renderIcon(cat, { mini: true, noAnim: true })}
+              <span class="name">${DAY_NAMES[date.getDay()]}</span>
+              <span class="temps">${Math.round(day.main.temp_max)}°<span class="lo">${Math.round(day.main.temp_min)}°</span></span>
+            </div>`;
+        }).join('');
+        document.getElementById('wxForecast').innerHTML = html;
+      })
+      .catch(() => {});
+  }
+
+  function init() {
+    fetch('/weather-config.json?_=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.json())
+      .then(cfg => {
+        if (cfg && cfg.location) LOCATION = cfg.location;
+        if (cfg && cfg.api_key) APIKEY = cfg.api_key;
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!APIKEY) {
+          document.getElementById('wxCondition').textContent = 'Missing weather API key (see weather-config.json)';
+          return;
+        }
+        loadWeather();
+        setInterval(loadWeather, 10 * 60 * 1000);
+      });
+  }
+
+  init();
+</script>
+
+<script src="/kiosk-clock.js"></script>
+<script src="/kiosk-rotation.js"></script>
+</body>
+</html>

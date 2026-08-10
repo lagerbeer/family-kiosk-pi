@@ -1,0 +1,12 @@
+[
+    {
+        "id": 1,
+        "title": "Summer Vacation",
+        "endDate": "2026-07-01T09:00:00-05:00"
+    },
+    {
+        "id": 2,
+        "title": "Weekend Cruise",
+        "endDate": "2026-09-15T12:00:00-05:00"
+    }
+]

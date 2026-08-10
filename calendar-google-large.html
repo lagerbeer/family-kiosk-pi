@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calendar</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  :root { --accent: var(--green); }
+
+  .cal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    height: 100%;
+    overflow: hidden;
+  }
+  .cal-day {
+    padding: 28px 38px;
+  }
+  .cal-day .day-head {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    margin-bottom: 16px;
+  }
+  .cal-day .day-name { font-size: 2.1rem; font-weight: 700; }
+  .cal-day .day-head .badge { font-size: 1.1rem; padding: 6px 18px; }
+  .cal-day .event-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 11px 0;
+    font-size: 1.75rem;
+  }
+  .cal-day .event-row .dot { width: 13px; height: 13px; border-radius: 50%; background: var(--green); flex: 0 0 auto; }
+  .cal-day .event-row .time { color: var(--text-dim); font-size: 1.35rem; min-width: 130px; }
+</style>
+</head>
+<body>
+
+  <div class="kiosk-header">
+    <div class="title-block">
+      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.6">
+        <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Calendar</h1>
+        <p class="subtitle">Next 10 days</p>
+      </div>
+    </div>
+    <div class="kiosk-clock">
+      <div class="time" id="kioskTime"></div>
+      <div class="date" id="kioskDate"></div>
+    </div>
+  </div>
+  <div class="accent-rule"></div>
+
+  <div class="kiosk-main">
+    <div class="cal-list" id="calList">
+      <div class="state-message">Loading calendar&hellip;</div>
+    </div>
+  </div>
+  <div class="footer-note" id="calUpdated">&nbsp;</div>
+
+<script>
+  let API_KEY = '';
+  let CALENDAR_ID = '';
+
+  async function fetchEvents() {
+    const list = document.getElementById('calList');
+    if (!API_KEY || !CALENDAR_ID) {
+      list.innerHTML = '<div class="state-message error">Missing calendar-config.json (api_key / calendar_id)</div>';
+      return;
+    }
+    try {
+      const now = new Date();
+      const timeMin = now.toISOString();
+      const timeMax = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000).toISOString();
+      const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?key=${API_KEY}&timeMin=${timeMin}&timeMax=${timeMax}&singleEvents=true&orderBy=startTime`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      displayEvents(data.items || []);
+    } catch (err) {
+      list.innerHTML = `<div class="state-message error">Could not load calendar<br><span style="font-size:1rem;">${err.message}</span></div>`;
+    }
+  }
+
+  function displayEvents(events) {
+    const list = document.getElementById('calList');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (!events.length) {
+      list.innerHTML = '<div class="state-message">No upcoming events</div>';
+      document.getElementById('calUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      return;
+    }
+
+    const byDay = {};
+    events.forEach(ev => {
+      const start = ev.start.dateTime ? new Date(ev.start.dateTime) : new Date(ev.start.date + 'T00:00:00');
+      const key = start.toDateString();
+      if (!byDay[key]) byDay[key] = { date: start, events: [] };
+      byDay[key].events.push(ev);
+    });
+
+    const days = Object.keys(byDay).sort((a, b) => byDay[a].date - byDay[b].date);
+
+    list.innerHTML = days.map(key => {
+      const { date, events: dayEvents } = byDay[key];
+      const daysUntil = Math.round((date - today) / 86400000);
+      const label = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+      const chip = daysUntil === 0 ? 'Today' : daysUntil === 1 ? 'Tomorrow' : `In ${daysUntil} days`;
+      const rows = dayEvents.map(ev => {
+        const title = ev.summary || 'Untitled Event';
+        const time = ev.start.dateTime
+          ? new Date(ev.start.dateTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+          : 'All day';
+        return `<div class="event-row"><span class="dot"></span><span class="time">${time}</span><span>${title}</span></div>`;
+      }).join('');
+      return `<div class="panel cal-day">
+          <div class="day-head">
+            <span class="day-name">${label}</span>
+            <span class="badge" style="background:var(--green);color:#0a0a12;">${chip}</span>
+          </div>
+          ${rows}
+        </div>`;
+    }).join('');
+
+    document.getElementById('calUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+
+  fetch('/calendar-config.json?_=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.json())
+    .then(cfg => {
+      if (cfg) { API_KEY = cfg.api_key || ''; CALENDAR_ID = cfg.calendar_id || ''; }
+    })
+    .catch(() => {})
+    .finally(() => {
+      fetchEvents();
+      setInterval(fetchEvents, 5 * 60 * 1000);
+    });
+</script>
+
+<script src="/kiosk-clock.js"></script>
+<script src="/kiosk-rotation.js"></script>
+</body>
+</html>

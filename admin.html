@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiosk Admin</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  html, body { overflow-y: auto; height: auto; min-height: 100vh; }
+  body { display: block; padding: 32px 40px 60px; }
+
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  .admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .admin-header h1 { margin: 0; font-size: 1.9rem; font-weight: 600; }
+  .admin-header .subtitle { color: var(--text-dim); font-size: 0.95rem; margin-top: 4px; }
+
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-right: 10px;
+    font-family: var(--font);
+  }
+  .btn-primary { background: var(--cyan); color: #071018; }
+  .btn-danger { background: var(--red); color: #1a0508; }
+  .btn-warning { background: var(--amber); color: #1a1206; }
+  .btn:hover { filter: brightness(1.1); }
+
+  .nav { margin-bottom: 26px; display: flex; gap: 10px; }
+  .nav a {
+    color: var(--text-dim);
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .nav a.active { background: var(--cyan); color: #071018; border-color: var(--cyan); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .card h2 { color: var(--cyan); margin-top: 0; font-size: 1.2rem; }
+
+  .form-group { margin-bottom: 15px; }
+  .form-group label { display: block; margin-bottom: 6px; color: var(--text-dim); font-size: 0.9rem; }
+  .form-control {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: var(--font);
+  }
+
+  .page-item, .timer-item {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .page-item:hover, .timer-item:hover { border-color: var(--cyan); }
+  .page-info h3, .timer-info h3 { margin: 0 0 4px 0; color: var(--text); font-size: 1.05rem; }
+  .page-info p, .timer-info p { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
+
+  .badge { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-right: 8px; }
+  .badge-enabled { background: var(--green); color: #04140b; }
+  .badge-disabled { background: var(--border); color: var(--text-dim); }
+  .badge-days { background: var(--amber); color: #1a1206; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="admin-header">
+      <div>
+        <h1>Kiosk Administration</h1>
+        <div class="subtitle">Manage rotation pages, timers, and recurring events</div>
+      </div>
+      <div>
+        <a href="http://192.168.0.213/kiosk.html" class="btn btn-primary" target="_blank" style="text-decoration:none; display:inline-block;">View Kiosk</a>
+      </div>
+    </div>
+
+    <div class="nav">
+      <a href="#" onclick="showTab('pages')" id="tab-pages" class="active">Pages</a>
+      <a href="#" onclick="showTab('timers')" id="tab-timers">Timers</a>
+      <a href="#" onclick="showTab('recurring')" id="tab-recurring">Recurring</a>
+      <a href="#" onclick="showTab('weather')" id="tab-weather">Weather</a>
+    </div>
+
+    <!-- Pages Tab -->
+    <div id="tab-content-pages" class="tab-content active">
+      <div class="card">
+        <h2>Add / Edit Page</h2>
+        <form id="pageForm">
+          <input type="hidden" id="pageId" value="">
+          <div class="form-group">
+            <label>Page Title</label>
+            <input type="text" id="pageTitle" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>URL Path</label>
+            <input type="text" id="pageUrl" class="form-control" value="/" required>
+          </div>
+          <div class="form-group">
+            <label>Duration (seconds)</label>
+            <input type="number" id="pageDuration" class="form-control" value="30" min="5" max="300">
+          </div>
+          <div class="form-group">
+            <label><input type="checkbox" id="pageEnabled" checked style="width:auto; margin-right:8px;"> Enable this page</label>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Page</button>
+          <button type="button" onclick="resetPageForm()" class="btn btn-warning">Cancel</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Pages</h2>
+        <div id="pagesList"></div>
+      </div>
+    </div>
+
+    <!-- Timers Tab -->
+    <div id="tab-content-timers" class="tab-content">
+      <div class="card">
+        <h2>Add / Edit Timer</h2>
+        <form id="timerForm">
+          <input type="hidden" id="timerId" value="">
+          <div class="form-group">
+            <label>Timer Title</label>
+            <input type="text" id="timerTitle" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>End Date</label>
+            <input type="datetime-local" id="timerEndDate" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Timer</button>
+          <button type="button" onclick="resetTimerForm()" class="btn btn-warning">Cancel</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Timers</h2>
+        <div id="timersList"></div>
+      </div>
+    </div>
+
+    <!-- Recurring Tab -->
+    <div id="tab-content-recurring" class="tab-content">
+      <div class="card">
+        <h2>Add / Edit Recurring Event</h2>
+        <form id="recurringForm">
+          <input type="hidden" id="recurringId" value="">
+          <div class="form-group">
+            <label>Event Title</label>
+            <input type="text" id="recurringTitle" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Date (MM-DD)</label>
+            <input type="text" id="recurringDate" class="form-control" placeholder="03-15" required>
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select id="recurringType" class="form-control">
+              <option value="annual">Annual</option>
+              <option value="birthday">Birthday</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Event</button>
+          <button type="button" onclick="resetRecurringForm()" class="btn btn-warning">Cancel</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Recurring Events</h2>
+        <div id="recurringList"></div>
+      </div>
+    </div>
+
+    <!-- Weather Tab -->
+    <div id="tab-content-weather" class="tab-content">
+      <div class="card">
+        <h2>Weather Location</h2>
+        <form id="weatherForm">
+          <div class="form-group">
+            <label>Location (City, State/Country code)</label>
+            <input type="text" id="weatherLocation" class="form-control" placeholder="New York,ny,us" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Location</button>
+        </form>
+        <p id="weatherStatus" style="color:var(--text-dim); margin-top:14px; margin-bottom:0;"></p>
+      </div>
+    </div>
+  </div>
+
+<script>
+    let pages = [];
+    let timers = [];
+    let recurring = [];
+    let currentTab = 'pages';
+
+    function showTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.getElementById(`tab-content-${tab}`).classList.add('active');
+        document.querySelectorAll('.nav a').forEach(el => el.classList.remove('active'));
+        document.getElementById(`tab-${tab}`).classList.add('active');
+    }
+
+    // ========== PAGES FUNCTIONS ==========
+    function loadPages() {
+        fetch('/pages.json?_=' + Date.now())
+            .then(r => r.json())
+            .then(data => { pages = data; renderPages(); })
+            .catch(() => { pages = []; renderPages(); });
+    }
+
+    function renderPages() {
+        const sorted = [...pages].sort((a, b) => (a.display_order || 999) - (b.display_order || 999));
+        let html = '';
+        sorted.forEach(page => {
+            html += `
+                <div class="page-item">
+                    <div class="page-info">
+                        <h3>${page.title || 'Untitled'}</h3>
+                        <p>${page.url} (${page.duration || 30}s)</p>
+                    </div>
+                    <div>
+                        <span class="badge ${page.enabled ? 'badge-enabled' : 'badge-disabled'}">
+                            ${page.enabled ? 'Enabled' : 'Disabled'}
+                        </span>
+                        <button onclick="editPage(${page.id})" class="btn btn-warning">Edit</button>
+                        <button onclick="movePage(${page.id}, 'up')" class="btn btn-primary">&uarr;</button>
+                        <button onclick="movePage(${page.id}, 'down')" class="btn btn-primary">&darr;</button>
+                        <button onclick="deletePage(${page.id})" class="btn btn-danger">Delete</button>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById('pagesList').innerHTML = html || '<p style="color:var(--text-dim);">No pages found</p>';
+    }
+
+    function resetPageForm() {
+        document.getElementById('pageId').value = '';
+        document.getElementById('pageTitle').value = '';
+        document.getElementById('pageUrl').value = '/';
+        document.getElementById('pageDuration').value = '30';
+        document.getElementById('pageEnabled').checked = true;
+    }
+
+    function editPage(id) {
+        const page = pages.find(p => p.id == id);
+        if (page) {
+            document.getElementById('pageId').value = page.id;
+            document.getElementById('pageTitle').value = page.title || '';
+            document.getElementById('pageUrl').value = page.url || '/';
+            document.getElementById('pageDuration').value = page.duration || 30;
+            document.getElementById('pageEnabled').checked = page.enabled !== false;
+            showTab('pages');
+        }
+    }
+
+    function movePage(id, direction) {
+        const index = pages.findIndex(p => p.id == id);
+        if (direction === 'up' && index > 0) {
+            [pages[index].display_order, pages[index-1].display_order] =
+            [pages[index-1].display_order, pages[index].display_order];
+        } else if (direction === 'down' && index < pages.length - 1) {
+            [pages[index].display_order, pages[index+1].display_order] =
+            [pages[index+1].display_order, pages[index].display_order];
+        }
+        savePages();
+    }
+
+    function deletePage(id) {
+        if (confirm('Delete this page?')) {
+            pages = pages.filter(p => p.id != id);
+            savePages();
+        }
+    }
+
+    function savePages() {
+        fetch('/save_pages.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(pages)
+        })
+        .then(() => { renderPages(); resetPageForm(); })
+        .catch(() => { alert('Saved locally'); renderPages(); resetPageForm(); });
+    }
+
+    // ========== TIMERS FUNCTIONS ==========
+    function loadTimers() {
+        fetch('/timers.json?_=' + Date.now())
+            .then(r => r.json())
+            .then(data => { timers = data; renderTimers(); })
+            .catch(() => { timers = []; renderTimers(); });
+    }
+
+    function renderTimers() {
+        const now = new Date();
+        let html = '';
+        timers.forEach(timer => {
+            const endDate = new Date(timer.endDate);
+            const daysLeft = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
+            html += `
+                <div class="timer-item">
+                    <div class="timer-info">
+                        <h3>${timer.title || 'Untitled'}</h3>
+                        <p>${new Date(timer.endDate).toLocaleDateString()}</p>
+                    </div>
+                    <div>
+                        <span class="badge badge-days">${daysLeft > 0 ? daysLeft + ' days' : 'Expired'}</span>
+                        <button onclick="editTimer(${timer.id})" class="btn btn-warning">Edit</button>
+                        <button onclick="deleteTimer(${timer.id})" class="btn btn-danger">Delete</button>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById('timersList').innerHTML = html || '<p style="color:var(--text-dim);">No timers found</p>';
+    }
+
+    function resetTimerForm() {
+        document.getElementById('timerId').value = '';
+        document.getElementById('timerTitle').value = '';
+        document.getElementById('timerEndDate').value = '';
+    }
+
+    function editTimer(id) {
+        const timer = timers.find(t => t.id == id);
+        if (timer) {
+            document.getElementById('timerId').value = timer.id;
+            document.getElementById('timerTitle').value = timer.title || '';
+            const date = new Date(timer.endDate);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            document.getElementById('timerEndDate').value = `${year}-${month}-${day}T${hours}:${minutes}`;
+            showTab('timers');
+        }
+    }
+
+    function deleteTimer(id) {
+        if (confirm('Delete this timer?')) {
+            timers = timers.filter(t => t.id != id);
+            saveTimers();
+        }
+    }
+
+    function saveTimers() {
+        fetch('/save_timers.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(timers)
+        })
+        .then(() => { renderTimers(); resetTimerForm(); })
+        .catch(() => { alert('Saved locally'); renderTimers(); resetTimerForm(); });
+    }
+
+    // ========== RECURRING FUNCTIONS ==========
+    function loadRecurring() {
+        fetch('/recurring.json?_=' + Date.now())
+            .then(r => r.json())
+            .then(data => { recurring = data; renderRecurring(); })
+            .catch(() => { recurring = []; renderRecurring(); });
+    }
+
+    function renderRecurring() {
+        let html = '';
+        recurring.forEach(event => {
+            html += `
+                <div class="timer-item">
+                    <div class="timer-info">
+                        <h3>${event.title || 'Untitled'}</h3>
+                        <p>${event.date} (${event.type})</p>
+                    </div>
+                    <div>
+                        <button onclick="editRecurring(${event.id})" class="btn btn-warning">Edit</button>
+                        <button onclick="deleteRecurring(${event.id})" class="btn btn-danger">Delete</button>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById('recurringList').innerHTML = html || '<p style="color:var(--text-dim);">No recurring events found</p>';
+    }
+
+    function resetRecurringForm() {
+        document.getElementById('recurringId').value = '';
+        document.getElementById('recurringTitle').value = '';
+        document.getElementById('recurringDate').value = '';
+        document.getElementById('recurringType').value = 'annual';
+    }
+
+    function editRecurring(id) {
+        const event = recurring.find(e => e.id == id);
+        if (event) {
+            document.getElementById('recurringId').value = event.id;
+            document.getElementById('recurringTitle').value = event.title || '';
+            document.getElementById('recurringDate').value = event.date || '';
+            document.getElementById('recurringType').value = event.type || 'annual';
+            showTab('recurring');
+        }
+    }
+
+    function deleteRecurring(id) {
+        if (confirm('Delete this recurring event?')) {
+            recurring = recurring.filter(e => e.id != id);
+            saveRecurring();
+        }
+    }
+
+    function saveRecurring() {
+        fetch('/save_recurring.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(recurring)
+        })
+        .then(() => { renderRecurring(); resetRecurringForm(); })
+        .catch(() => { alert('Saved locally'); renderRecurring(); resetRecurringForm(); });
+    }
+
+    // ========== FORM SUBMISSIONS ==========
+    document.getElementById('pageForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('pageId').value;
+        const pageData = {
+            title: document.getElementById('pageTitle').value,
+            url: document.getElementById('pageUrl').value,
+            duration: parseInt(document.getElementById('pageDuration').value) || 30,
+            enabled: document.getElementById('pageEnabled').checked
+        };
+        if (id) {
+            const page = pages.find(p => p.id == id);
+            Object.assign(page, pageData);
+        } else {
+            pageData.id = Date.now();
+            pageData.display_order = pages.length + 1;
+            pages.push(pageData);
+        }
+        savePages();
+    });
+
+    document.getElementById('timerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('timerId').value;
+        const title = document.getElementById('timerTitle').value;
+        const endDate = document.getElementById('timerEndDate').value;
+        const date = new Date(endDate);
+        const timerData = { title: title, endDate: date.toISOString() };
+        if (id) {
+            const timer = timers.find(t => t.id == id);
+            Object.assign(timer, timerData);
+        } else {
+            timerData.id = Date.now();
+            timers.push(timerData);
+        }
+        saveTimers();
+    });
+
+    document.getElementById('recurringForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('recurringId').value;
+        const eventData = {
+            title: document.getElementById('recurringTitle').value,
+            date: document.getElementById('recurringDate').value,
+            type: document.getElementById('recurringType').value
+        };
+        if (id) {
+            const event = recurring.find(e => e.id == id);
+            Object.assign(event, eventData);
+        } else {
+            eventData.id = Date.now();
+            recurring.push(eventData);
+        }
+        saveRecurring();
+    });
+
+    // ========== WEATHER FUNCTIONS ==========
+    function loadWeatherConfig() {
+        fetch('/weather-config.json?_=' + Date.now())
+            .then(r => r.json())
+            .then(cfg => {
+                document.getElementById('weatherLocation').value = cfg.location || '';
+            })
+            .catch(() => {});
+    }
+
+    document.getElementById('weatherForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const location = document.getElementById('weatherLocation').value.trim();
+        const status = document.getElementById('weatherStatus');
+        fetch('/save_weather.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ location: location })
+        })
+        .then(r => r.json())
+        .then(() => { status.textContent = 'Saved. The weather page will use this location on its next refresh.'; })
+        .catch(() => { status.textContent = 'Could not save location.'; });
+    });
+
+    // ========== INIT ==========
+    loadPages();
+    loadTimers();
+    loadRecurring();
+    loadWeatherConfig();
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Countdown Timers</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  :root { --accent: var(--amber); }
+
+  .timer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 24px;
+    align-content: start;
+    height: 100%;
+    overflow: hidden;
+  }
+  .timer-card {
+    padding: 28px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .timer-card .days {
+    font-size: 4.2rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-card .days-label {
+    font-size: 1rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-top: -4px;
+  }
+  .timer-card .title {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+  .timer-card .when {
+    font-size: 0.95rem;
+    color: var(--text-dim);
+  }
+  .timer-card .bar {
+    margin-top: auto;
+    height: 6px;
+    border-radius: 6px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .timer-card .bar > div { height: 100%; border-radius: 6px; }
+</style>
+</head>
+<body>
+
+  <div class="kiosk-header">
+    <div class="title-block">
+      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.6">
+        <circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 2h6M12 2v2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Countdown Timers</h1>
+        <p class="subtitle">Days remaining until each milestone</p>
+      </div>
+    </div>
+    <div class="kiosk-clock">
+      <div class="time" id="kioskTime"></div>
+      <div class="date" id="kioskDate"></div>
+    </div>
+  </div>
+  <div class="accent-rule"></div>
+
+  <div class="kiosk-main">
+    <div class="timer-grid" id="timerGrid">
+      <div class="state-message">Loading timers&hellip;</div>
+    </div>
+  </div>
+
+<script>
+  function colorFor(days) {
+    if (days <= 7) return 'var(--red)';
+    if (days <= 30) return 'var(--amber)';
+    return 'var(--cyan)';
+  }
+
+  function loadTimers() {
+    fetch('/timers.json?_=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.json())
+      .then(timers => {
+        const grid = document.getElementById('timerGrid');
+        if (!timers.length) {
+          grid.innerHTML = '<div class="state-message">No timers configured</div>';
+          return;
+        }
+        const now = new Date();
+        const withDays = timers.map(t => {
+          const end = new Date(t.endDate);
+          const days = Math.max(0, Math.ceil((end - now) / 86400000));
+          return { ...t, end, days };
+        }).sort((a, b) => a.days - b.days);
+
+        grid.innerHTML = withDays.map(t => {
+          const color = colorFor(t.days);
+          const pct = Math.max(4, 100 - Math.min(100, t.days));
+          return `<div class="panel timer-card">
+              <div class="days" style="color:${color}">${t.days}</div>
+              <div class="days-label">Days To Go</div>
+              <div class="title">${t.title}</div>
+              <div class="when">${t.end.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</div>
+              <div class="bar"><div style="width:${pct}%; background:${color};"></div></div>
+            </div>`;
+        }).join('');
+      })
+      .catch(() => {
+        document.getElementById('timerGrid').innerHTML = '<div class="state-message error">Could not load timers</div>';
+      });
+  }
+
+  loadTimers();
+  setInterval(loadTimers, 60000);
+</script>
+
+<script src="/kiosk-clock.js"></script>
+<script src="/kiosk-rotation.js"></script>
+</body>
+</html>

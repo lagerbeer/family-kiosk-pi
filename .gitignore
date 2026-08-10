@@ -1,0 +1,15 @@
+# Real API keys and home location - never commit these
+weather-config.json
+calendar-config.json
+
+# Personal trip/event data
+timers.json
+recurring.json
+
+# Backups made during deploys
+*.bak
+*.bak-*
+kiosk_backup/
+
+__pycache__/
+*.pyc

@@ -1,0 +1,14 @@
+[
+    {
+        "id": 1,
+        "title": "Sam's Birthday",
+        "date": "19 May",
+        "type": "birthday"
+    },
+    {
+        "id": 2,
+        "title": "Christmas",
+        "date": "25 December",
+        "type": "annual"
+    }
+]

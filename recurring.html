@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recurring Events</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  :root { --accent: var(--purple); }
+
+  .rec-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 28px;
+    align-content: start;
+    height: 100%;
+    overflow: hidden;
+  }
+  .rec-card {
+    padding: 36px 38px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .rec-card .type-badge {
+    align-self: flex-start;
+    font-size: 1.1rem;
+    padding: 6px 18px;
+  }
+  .rec-card .days {
+    font-size: 5.6rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--purple);
+    font-variant-numeric: tabular-nums;
+    margin-top: 8px;
+  }
+  .rec-card .days-label {
+    font-size: 1.2rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-top: -4px;
+  }
+  .rec-card .title { font-size: 1.9rem; font-weight: 600; margin-top: 6px; }
+  .rec-card .when { font-size: 1.3rem; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+  <div class="kiosk-header">
+    <div class="title-block">
+      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="1.6">
+        <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4" stroke-linecap="round"/>
+        <path d="M8 14l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>Recurring Events</h1>
+        <p class="subtitle">Birthdays and annual dates</p>
+      </div>
+    </div>
+    <div class="kiosk-clock">
+      <div class="time" id="kioskTime"></div>
+      <div class="date" id="kioskDate"></div>
+    </div>
+  </div>
+  <div class="accent-rule"></div>
+
+  <div class="kiosk-main">
+    <div class="rec-grid" id="recGrid">
+      <div class="state-message">Loading events&hellip;</div>
+    </div>
+  </div>
+
+<script>
+  function nextOccurrence(dateStr) {
+    const now = new Date();
+    const parsed = new Date(dateStr);
+    let next = new Date(now.getFullYear(), parsed.getMonth(), parsed.getDate(), 0, 0, 0);
+    next.setHours(0, 0, 0, 0);
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (next < today) next.setFullYear(now.getFullYear() + 1);
+    return next;
+  }
+
+  function loadEvents() {
+    fetch('/recurring.json?_=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.json())
+      .then(events => {
+        const grid = document.getElementById('recGrid');
+        if (!events.length) {
+          grid.innerHTML = '<div class="state-message">No recurring events configured</div>';
+          return;
+        }
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const withDays = events.map(e => {
+          const next = nextOccurrence(e.date);
+          const days = Math.round((next - today) / 86400000);
+          return { ...e, next, days };
+        }).sort((a, b) => a.days - b.days);
+
+        grid.innerHTML = withDays.map(e => {
+          const isBirthday = e.type === 'birthday';
+          const badgeColor = isBirthday ? 'var(--pink)' : 'var(--purple)';
+          const bigText = e.days === 0 ? 'Today' : e.days === 1 ? 'Tomorrow' : `${e.days}`;
+          const smallLabel = e.days <= 1 ? '' : '<div class="days-label">Days To Go</div>';
+          return `<div class="panel rec-card">
+              <span class="badge type-badge" style="background:${badgeColor};color:#0a0a12;">
+                ${isBirthday ? 'Birthday' : 'Annual'}
+              </span>
+              <div class="days">${bigText}</div>
+              ${smallLabel}
+              <div class="title">${e.title}</div>
+              <div class="when">${e.next.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+            </div>`;
+        }).join('');
+      })
+      .catch(() => {
+        document.getElementById('recGrid').innerHTML = '<div class="state-message error">Could not load events</div>';
+      });
+  }
+
+  loadEvents();
+  setInterval(loadEvents, 60000);
+</script>
+
+<script src="/kiosk-clock.js"></script>
+<script src="/kiosk-rotation.js"></script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+/* Shared design system for the family kiosk (1920x1080, 24" display) */
+
+:root {
+  --bg: #090d17;
+  --bg-glow: radial-gradient(ellipse at 50% -10%, rgba(79, 209, 255, 0.08), transparent 60%);
+  --panel: #121a2c;
+  --panel-alt: #17203a;
+  --border: #223052;
+  --text: #eef2ff;
+  --text-dim: #8a94b3;
+  --text-faint: #5b6584;
+
+  --cyan: #4fd1ff;
+  --amber: #ffb454;
+  --green: #43e58a;
+  --red: #ff5c72;
+  --purple: #b48cff;
+  --pink: #ff8ac0;
+
+  --font: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  font-size: 25px; /* base bump so every rem-sized element scales up together on the 24" monitor */
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  background-image: var(--bg-glow);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Header chrome shared by every page ---------- */
+.kiosk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px 48px 20px 48px;
+  flex: 0 0 auto;
+}
+
+.kiosk-header .title-block {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.kiosk-header .title-icon {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 auto;
+}
+
+.kiosk-header h1 {
+  margin: 0;
+  font-size: 2.4rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--text);
+}
+
+.kiosk-header .subtitle {
+  margin: 2px 0 0 0;
+  font-size: 1.15rem;
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.kiosk-clock {
+  text-align: right;
+}
+
+.kiosk-clock .time {
+  font-size: 2.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+
+.kiosk-clock .date {
+  margin-top: 6px;
+  font-size: 1.15rem;
+  color: var(--text-dim);
+}
+
+.accent-rule {
+  height: 3px;
+  margin: 0 48px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent, var(--cyan)), transparent 85%);
+  flex: 0 0 auto;
+}
+
+.kiosk-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 32px 48px 40px 48px;
+  overflow: hidden;
+}
+
+/* ---------- Reusable pieces ---------- */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+
+.badge {
+  display: inline-block;
+  padding: 5px 16px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.footer-note {
+  flex: 0 0 auto;
+  text-align: center;
+  padding: 0 0 18px 0;
+  color: var(--text-faint);
+  font-size: 1rem;
+}
+
+.state-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 1.9rem;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.state-message.error { color: var(--red); }

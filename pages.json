@@ -1,0 +1,50 @@
+[
+    {
+        "id": 1,
+        "title": "Countdown Timers",
+        "url": "\/index.html",
+        "enabled": true,
+        "display_order": 1,
+        "duration": 30
+    },
+    {
+        "id": 2,
+        "title": "Travel Timers",
+        "url": "\/travel.html",
+        "enabled": true,
+        "display_order": 2,
+        "duration": 30
+    },
+    {
+        "id": 3,
+        "title": "Weather",
+        "url": "\/weather.html",
+        "enabled": true,
+        "display_order": 3,
+        "duration": 30
+    },
+    {
+        "id": 4,
+        "title": "Recurring Events",
+        "url": "\/recurring.html",
+        "enabled": true,
+        "display_order": 4,
+        "duration": 30
+    },
+    {
+        "id": 5,
+        "title": "Calendar",
+        "url": "\/calendar-google-large.html",
+        "enabled": true,
+        "display_order": 5,
+        "duration": 30
+    },
+    {
+        "id": 6,
+        "title": "Google Calendar",
+        "url": "\/calendar-google-medium.html",
+        "enabled": true,
+        "display_order": 6,
+        "duration": 30
+    }
+]

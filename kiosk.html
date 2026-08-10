@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiosk Viewer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #090d17;
+            color: #eef2ff;
+            font-family: "Segoe UI", system-ui, Arial, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #contentFrame { width: 100%; height: 100vh; border: none; background: #090d17; }
+        #status {
+            position: fixed; bottom: 20px; left: 20px;
+            background: rgba(9,13,23,0.9); color: #43e58a;
+            padding: 8px 16px; border-radius: 20px; font-size: 14px;
+            z-index: 9999; border: 1px solid #43e58a;
+        }
+        #adminHint {
+            position: fixed; bottom: 20px; right: 20px;
+            background: rgba(9,13,23,0.9); color: #4fd1ff;
+            padding: 8px 16px; border-radius: 20px; font-size: 14px;
+            z-index: 9999; border: 1px solid #4fd1ff; display: none;
+        }
+        #adminBar {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(255,92,114,0.95); color: white;
+            padding: 10px 20px; border-radius: 30px; z-index: 10000;
+            display: none; font-size: 14px;
+        }
+        #adminBar a { color: white; margin: 0 10px; }
+    </style>
+</head>
+<body>
+    <div id="adminBar">
+        ADMIN &middot; <a href="http://192.168.0.213/admin.html" target="_blank">Manage</a> &middot;
+        <a href="#" onclick="disableAdminMode()">Exit</a>
+    </div>
+    <div id="adminHint">Ctrl+Shift+A for Admin</div>
+    <div id="status">Starting kiosk...</div>
+    <iframe id="contentFrame"></iframe>
+
+    <script>
+        let pages = [];
+        let currentIndex = 0;
+        let timeoutId;
+        let adminMode = false;
+
+        fetch('/pages.json?_=' + Date.now())
+            .then(r => r.json())
+            .then(data => {
+                pages = data.filter(p => p.enabled).sort((a, b) => a.display_order - b.display_order);
+                if (pages.length > 0) {
+                    document.getElementById('status').textContent = `Kiosk ready - ${pages.length} pages`;
+                    loadPage(0);
+                } else {
+                    pages = [
+                        { url: '/index.html', title: 'Home', duration: 30 },
+                        { url: '/travel.html', title: 'Travel', duration: 30 }
+                    ];
+                    loadPage(0);
+                }
+            })
+            .catch(() => {
+                pages = [
+                    { url: '/index.html', title: 'Home', duration: 30 },
+                    { url: '/travel.html', title: 'Travel', duration: 30 }
+                ];
+                loadPage(0);
+            });
+
+        function loadPage(index) {
+            if (!pages.length) return;
+            const page = pages[index];
+            document.getElementById('contentFrame').src = page.url;
+            document.getElementById('status').textContent = `Showing: ${page.title || page.url}`;
+            currentIndex = index;
+            if (timeoutId) clearTimeout(timeoutId);
+            if (!adminMode) {
+                const duration = (page.duration || 30) * 1000;
+                timeoutId = setTimeout(() => {
+                    const nextIndex = (currentIndex + 1) % pages.length;
+                    loadPage(nextIndex);
+                }, duration);
+            }
+        }
+
+        function enableAdminMode() {
+            adminMode = true;
+            document.getElementById('adminBar').style.display = 'block';
+            document.getElementById('adminHint').style.display = 'none';
+            clearTimeout(timeoutId);
+            document.getElementById('status').textContent = 'Admin mode - rotation paused';
+        }
+
+        function disableAdminMode() {
+            adminMode = false;
+            document.getElementById('adminBar').style.display = 'none';
+            document.getElementById('adminHint').style.display = 'block';
+            if (pages.length > 0) loadPage(currentIndex);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+                e.preventDefault();
+                enableAdminMode();
+            }
+        });
+
+        setTimeout(() => {
+            if (!adminMode) document.getElementById('adminHint').style.display = 'block';
+        }, 5000);
+    </script>
+</body>
+</html>
