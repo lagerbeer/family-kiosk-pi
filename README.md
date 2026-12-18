@@ -69,3 +69,7 @@ Rotation order, titles, and per-page display duration are all controlled by `pag
 Visit `http://<pi-ip>/admin.html` from any browser on the network to add/edit/delete/reorder rotation pages, timers, and recurring events, and to change the weather location.
 
 **There's no login on the admin panel or the PHP save endpoints** — anyone on your local network can reach it. That's an intentional simplicity tradeoff for a household device on a trusted LAN, not an oversight, but worth knowing before you expose this beyond your home network.
+
+## License
+
+[MIT](LICENSE) © 2026 lagerbeer
